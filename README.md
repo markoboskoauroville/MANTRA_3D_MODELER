@@ -1,3 +1,7 @@
+This is a fork of [wrong-nebula/sculta](https://github.com/wrong-nebula/sculta) under GPL-3.0 (see LICENSE), named Mantra 3D Modeler; its base is upstream's tag v0.4.7, and all credit for Sculta is upstream's.
+
+Changes here, 23.12.2026: this notice, and one build workflow in place of upstream's four. The program's source is unchanged.
+
 # Sculta
 
 **A ~1.7 MB native / ~0.8 MB WASM pure-Rust headless 3D polyhedral modeling engine built for AI agents — CLI, WASM, and MCP server.**

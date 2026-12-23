@@ -1,0 +1,46 @@
+name: Build macOS arm64
+
+# Mantra 3D Modeler: the only workflow of this fork. Build steps taken from upstream's release-macos-windows.yml.
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      OUT: target/aarch64-apple-darwin/static-release
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin
+      - name: Build
+        env:
+          MACOSX_DEPLOYMENT_TARGET: "11.0"
+        run: cargo build --locked --profile static-release --target aarch64-apple-darwin -p sculta-cli
+      - name: Smoke test
+        run: |
+          "$OUT/sculta" --version
+          printf 'flange = box(4,2,0.4) | cut(cyl(0.5,1))\n' > smoke.sculta
+          "$OUT/sculta" eval --strict --out smoke.glb smoke.sculta | tee smoke.txt
+          grep -q "WT=ok" smoke.txt
+          test -s smoke.glb
+      - name: Package
+        run: |
+          mkdir pkg && cp "$OUT/sculta" pkg/mantra3d && cp LICENSE README.md pkg/
+          tar -czf mantra3d-macos-aarch64.tar.gz -C pkg mantra3d LICENSE README.md
+          shasum -a 256 mantra3d-macos-aarch64.tar.gz | tee mantra3d-macos-aarch64.sha256
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v${{ github.run_number }}" mantra3d-macos-aarch64.tar.gz mantra3d-macos-aarch64.sha256 \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest --title "v${{ github.run_number }}" \
+            --notes "Built from commit $GITHUB_SHA of this repository. Fork of wrong-nebula/sculta, GPL-3.0."
